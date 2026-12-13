@@ -1,0 +1,31 @@
+name: Task / feature
+description: New feature, improvement or work package
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ Issues are public – please do not enter personal data (names, addresses,
+        Wi-Fi names, MAC addresses of your own devices).
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be achieved, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Done when …
+      description: Verifiable criteria, ideally as a checklist.
+      placeholder: |
+        - [ ] …
+        - [ ] Tests pass (`pio test -e native`)
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / links
+      description: Affected files, doc sections, implementation ideas.

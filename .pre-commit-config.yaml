@@ -1,0 +1,60 @@
+# Git hooks via pre-commit (https://pre-commit.com)
+# Setup:    uv tool install pre-commit  &&  pre-commit install
+# Manual:   pre-commit run --all-files
+# Updates:  pre-commit autoupdate
+
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit, pre-push]
+exclude: ^(\.pio/|docs/private/)
+
+repos:
+  # General safety nets
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-yaml
+      - id: check-json
+        exclude: ^\.vscode/   # VS Code's JSON allows comments
+      # Auto-fixers: they correct the files, the commit stops once – re-stage and commit again
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+
+  # C/C++ formatting according to .clang-format (ships its own clang-format binary)
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.5
+    hooks:
+      - id: clang-format
+        types_or: [c++, c]
+
+  # Secrets (API keys, tokens, passwords) in the staged changes
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        stages: [pre-commit]
+
+  # Custom check for personal data (scripts/check_personal_data.py)
+  - repo: local
+    hooks:
+      - id: personal-data
+        name: Personal data in files
+        entry: python scripts/check_personal_data.py
+        language: python
+        types: [text]
+      - id: personal-data-commit-msg
+        name: Personal data in commit message
+        entry: python scripts/check_personal_data.py
+        language: python
+        stages: [commit-msg]
+      - id: author-email
+        name: Git author uses a noreply address
+        entry: python scripts/check_personal_data.py --author
+        language: python
+        pass_filenames: false
+        always_run: true

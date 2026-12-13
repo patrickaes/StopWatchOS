@@ -1,0 +1,40 @@
+# Release: a tag like v0.1.0 builds the firmware and publishes it as a GitHub release.
+#   git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write  # needed to create the release
+
+jobs:
+  release:
+    name: Firmware release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: pio-release-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio
+
+      # Only publish if the tests pass
+      - run: pio test -e native
+      - run: pio run -e stopwatch
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out=".pio/build/stopwatch"
+          cp "$out/firmware.factory.bin" "stopwatchos-${GITHUB_REF_NAME}-factory.bin"
+          cp "$out/firmware.bin"         "stopwatchos-${GITHUB_REF_NAME}-app.bin"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            "stopwatchos-${GITHUB_REF_NAME}-factory.bin#Full image (flash at 0x0)" \
+            "stopwatchos-${GITHUB_REF_NAME}-app.bin#App only (update)"

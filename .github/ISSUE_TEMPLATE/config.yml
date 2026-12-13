@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Architecture & hardware docs
+    url: https://github.com/patrickaes/StopWatchOS/blob/main/docs/architecture.md
+    about: Worth a look at the docs before opening an issue.

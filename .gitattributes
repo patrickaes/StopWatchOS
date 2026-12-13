@@ -1,0 +1,14 @@
+# Normalise line endings: LF in the repo and in the working tree on every OS.
+# Overrides a local core.autocrlf setting, so formatters and diffs behave the same everywhere.
+* text=auto eol=lf
+
+# Windows scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch
+*.bin binary
+*.png binary
+*.jpg binary
+*.pdf binary

@@ -1,0 +1,42 @@
+name: Bug
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ Issues are public – please do not post personal data in logs or screenshots
+        (e.g. Wi-Fi names, MAC addresses, IP addresses).
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What happens?
+      description: Observed behaviour, ideally with an excerpt from the serial log.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version / commit
+      placeholder: e.g. v0.1.0 or abc1234
+  - type: dropdown
+    id: revision
+    attributes:
+      label: Hardware revision
+      options:
+        - v1.0
+        - v1.0.1
+        - unknown

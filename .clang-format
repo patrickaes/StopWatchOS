@@ -1,0 +1,42 @@
+# Code style for StopWatchOS (clang-format ≥ 17)
+# Allman braces, 4 spaces, 100 columns. Applied automatically by the pre-commit hook
+# and by VS Code on save (see .vscode/settings.json).
+---
+Language: Cpp
+BasedOnStyle: Google
+Standard: c++17
+
+# Indentation: 4 spaces, never tabs
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4        # public:/private: aligned with the class keyword
+IndentCaseLabels: true
+NamespaceIndentation: None
+
+# Opening braces on their own line
+BreakBeforeBraces: Allman
+
+ColumnLimit: 100
+
+# Always use braces for if/else/for/while bodies, even single statements
+InsertBraces: true
+
+# Short forms: one-liners only for trivial inline members and switch cases
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true
+
+# int* p instead of int *p
+PointerAlignment: Left
+DerivePointerAlignment: false
+
+# Includes: own header first, then system/library headers, then project headers
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+
+FixNamespaceComments: true
+...

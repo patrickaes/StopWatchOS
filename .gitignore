@@ -1,0 +1,20 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# VS Code: only commit the extension recommendation and the shared formatting settings
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Secrets (Wi-Fi credentials, MACs of your own BLE tags etc.) never go into the repo
+.env
+src/secrets.hpp
+
+# Private notes and plans (may contain personal data)
+docs/private/
+
+# OS
+Thumbs.db
+.DS_Store

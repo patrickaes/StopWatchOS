@@ -280,7 +280,10 @@ The adapter cable can stay in the case as a measurement port after the first ope
 
 ## 9. Open points / to check
 
-- [ ] Hardware revision (v1.0 / v1.0.1)
+- [x] Factory demo tried: display, touch, buttons and charging work (speaker not tested yet)
+- [ ] Hardware revision (v1.0 / v1.0.1): the packaging sticker says **v1.0.1**, but the board
+      silkscreen (`*BAT` vs. `BAT`) has not been checked yet → verify when the case is opened for
+      the PPK2 measurement. Until then, treat the bus pin labelled `BAT` as 5 V IN.
 - [ ] Check how the case opens using the structure files (screws vs. clips);
       there is no official opening guide yet
 - [ ] Battery connector type according to the schematic → adapter cable for the PPK2

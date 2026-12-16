@@ -32,6 +32,12 @@ focused on **power efficiency**, **maintainability** and a **clean separation of
 - **Display/touch power and resets are on the IO expander**, not directly on the ESP32-S3 →
   without M5PM1/M5IOE1 init the display stays dark. That is why we use M5Unified/M5GFX instead of
   guessing drivers.
+- **Black display after a cold boot (M5GFX 0.3.1):** after power-on the IO expander needs ~680 ms
+  before it answers, but M5GFX only waits 500 ms. If `M5.begin()` runs right at the start of
+  `setup()`, the display never gets power. A USB reset (e.g. after flashing) hides this, so always
+  test with the power button too. Workaround: `board::waitForIoExpander()` before `M5.begin()`
+  ([`src/board/DisplayPowerFix.hpp`](../src/board/DisplayPowerFix.hpp)), reported as
+  [m5stack/M5GFX#466](https://github.com/m5stack/M5GFX/issues/466), tracked in #16.
 - **BAT pin on the expansion bus:** on revision **v1.0** the pin labelled `BAT` is actually
   **5 V IN** → never connect a battery or a PPK2 acting as a battery there. Only **v1.0.1** marks the
   real battery pin as `*BAT`. **Check your revision!**

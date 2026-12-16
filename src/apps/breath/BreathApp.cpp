@@ -34,12 +34,15 @@ void BreathApp::onEvent(const Event& e)
     {
         case EventType::ButtonAClick:
             // Button A: start/stop
+            Serial.printf("BreathApp: Button A clicked at %d ms\n", e.timeMs);
             if (mEngine.running())
             {
+                M5.Speaker.tone(440, 100);  // short tone to indicate stop
                 mEngine.stop();
             }
             else
             {
+                M5.Speaker.tone(880, 100);  // short tone to indicate start
                 mEngine.start(mPattern, e.timeMs);
             }
             break;

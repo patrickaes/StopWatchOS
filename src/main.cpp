@@ -34,18 +34,22 @@ static void pollInput(uint32_t now)
 
     if (M5.BtnA.wasClicked())
     {
+        Serial.printf("Button A clicked at %d ms\n", now);
         send(EventType::ButtonAClick);
     }
     if (M5.BtnA.wasHold())
     {
+        Serial.printf("Button A held at %d ms\n", now);
         send(EventType::ButtonAHold);
     }
     if (M5.BtnB.wasClicked())
     {
+        Serial.printf("Button B clicked at %d ms\n", now);
         send(EventType::ButtonBClick);
     }
     if (M5.BtnB.wasHold())
     {
+        Serial.printf("Button B held at %d ms\n", now);
         send(EventType::ButtonBHold);
     }
 
@@ -53,7 +57,8 @@ static void pollInput(uint32_t now)
     {
         const auto& t = M5.Touch.getDetail();
         if (t.wasClicked())
-        {
+        {  // consume the event so it doesn't repeat
+            Serial.printf("Touch tap at %d ms\n", now);
             send(EventType::TouchTap, t.x, t.y);
         }
     }
@@ -73,6 +78,10 @@ void setup()
     power.begin();
     apps.add(&breathApp);
     apps.start(0);
+
+    M5.Power.setVibration(150);  // set vibration strength (0..255)
+    delay(300);  // wait for the motor to spin up (otherwise the first pulse may be weak)
+    M5.Power.setVibration(0);  // stop vibration
 }
 
 void loop()

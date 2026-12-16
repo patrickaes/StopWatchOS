@@ -1,6 +1,8 @@
 #pragma once
 // Breathing app: connects BreathEngine (logic), BreathView (rendering) and haptics.
 
+#include <M5Unified.h>
+
 #include "apps/breath/BreathEngine.hpp"
 #include "apps/breath/BreathView.hpp"
 #include "core/App.hpp"

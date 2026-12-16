@@ -8,6 +8,7 @@
 static BreathEngine eng;
 static const BreathPattern c4466{4000, 4000, 6000, 6000};
 static const BreathPattern c4060{4000, 0, 6000, 0};
+static const BreathPattern c4000{4000, 0, 0, 0};
 
 void setUp()
 {
@@ -123,6 +124,25 @@ void test_all_zero_pattern_does_not_hang()
     TEST_PASS();
 }
 
+void test_single_phase_pattern_repeats()
+{
+    // e.g. a metronome: only one phase > 0 → it must restart, not stop
+    eng.start(c4000, 0);
+    eng.phaseChanged();  // consume the start edge
+
+    eng.update(3999);
+    TEST_ASSERT_FALSE(eng.phaseChanged());
+
+    eng.update(4000);  // next beat begins
+    TEST_ASSERT_TRUE(eng.running());
+    TEST_ASSERT_EQUAL(Phase::In, eng.phase());
+    TEST_ASSERT_TRUE(eng.phaseChanged());                   // new pulse
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, eng.progress());  // progress back at 0
+
+    eng.update(8000);  // and once more
+    TEST_ASSERT_TRUE(eng.phaseChanged());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -137,5 +157,6 @@ int main()
     RUN_TEST(test_stop);
     RUN_TEST(test_millis_overflow);
     RUN_TEST(test_all_zero_pattern_does_not_hang);
+    RUN_TEST(test_single_phase_pattern_repeats);
     return UNITY_END();
 }

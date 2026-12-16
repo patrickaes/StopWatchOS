@@ -34,6 +34,7 @@ src/
   main.cpp        hardware init, wiring, input → events
   core/           App interface, AppManager, events, ResourceRequest
   services/       power, haptics (later audio, BLE, time, settings)
+  board/          hardware workarounds (e.g. cold-boot display fix, M5GFX#466)
   apps/breath/    BreathEngine (logic) · BreathView (M5GFX) · BreathApp (glue)
 test/             Unity tests for the engines
 scripts/          helper scripts (e.g. personal data check)

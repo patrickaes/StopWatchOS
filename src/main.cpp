@@ -6,6 +6,7 @@
 #include <M5Unified.h>
 
 #include "apps/breath/BreathApp.hpp"
+#include "board/DisplayPowerFix.hpp"
 #include "core/AppManager.hpp"
 #include "services/HapticsService.hpp"
 #include "services/PowerService.hpp"
@@ -66,10 +67,16 @@ static void pollInput(uint32_t now)
 
 void setup()
 {
+    // Cold boot: without this, M5GFX misses the IO expander and the display stays black
+    // (see board/DisplayPowerFix.hpp). StopWatch only – must run before M5.begin().
+    board::waitForIoExpander();
+
     auto cfg = M5.config();
     M5.begin(cfg);  // initialises PMIC, IO expander, display, touch and more
 
     // No while(!Serial) – otherwise the device hangs without USB (important for PPK2 measurements).
+    // Note: a bounded wait does not help either – on the native USB port `Serial` reports
+    // "connected" as soon as the host has enumerated the device, not when a monitor opens the port.
     Serial.begin(115200);
     Serial.printf("StopWatch OS – board ID %d\n", static_cast<int>(M5.getBoard()));
 

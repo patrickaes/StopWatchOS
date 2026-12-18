@@ -55,4 +55,5 @@ void BreathApp::onEvent(const Event& e)
 void BreathApp::onExit()
 {
     mEngine.stop();
+    mView.end();
 }

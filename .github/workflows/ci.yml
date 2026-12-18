@@ -58,6 +58,8 @@ jobs:
         with:
           path: ~/.platformio
           key: pio-native-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          # on a cache miss (e.g. platformio.ini changed) reuse the newest older cache
+          restore-keys: pio-native-${{ runner.os }}-
       - run: pip install platformio
       - run: pio test -e native
 
@@ -73,6 +75,8 @@ jobs:
         with:
           path: ~/.platformio
           key: pio-stopwatch-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          # on a cache miss (e.g. platformio.ini changed) reuse the newest older cache
+          restore-keys: pio-stopwatch-${{ runner.os }}-
       - run: pip install platformio
       - run: pio run -e stopwatch
       - uses: actions/upload-artifact@v7

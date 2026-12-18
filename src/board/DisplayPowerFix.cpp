@@ -4,8 +4,6 @@
 
 namespace board
 {
-namespace
-{
 // Internal I2C bus of the StopWatch (same values as M5GFX's esp32s3_board_data.hpp)
 constexpr int cI2cPort = 1;
 constexpr int cPinSda = 47;
@@ -17,11 +15,10 @@ constexpr uint8_t cIoe1AnyReg = 0x03;  // any register will do to check it answe
 
 constexpr uint32_t cIoe1TimeoutMs = 2000;  // measured ~700 ms after power-on; keep margin
 
-bool ioe1Answers()
+static bool ioe1Answers()
 {
     return lgfx::i2c::readRegister8(cI2cPort, cIoe1Addr, cIoe1AnyReg, cI2cFreq).has_value();
 }
-}  // namespace
 
 int32_t waitForIoExpander()
 {

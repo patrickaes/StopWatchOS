@@ -32,12 +32,6 @@ focused on **power efficiency**, **maintainability** and a **clean separation of
 - **Display/touch power and resets are on the IO expander**, not directly on the ESP32-S3 →
   without M5PM1/M5IOE1 init the display stays dark. That is why we use M5Unified/M5GFX instead of
   guessing drivers.
-- **Black display after a cold boot (M5GFX 0.3.1):** after power-on the IO expander needs ~680 ms
-  before it answers, but M5GFX only waits 500 ms. If `M5.begin()` runs right at the start of
-  `setup()`, the display never gets power. A USB reset (e.g. after flashing) hides this, so always
-  test with the power button too. Workaround: `board::waitForIoExpander()` before `M5.begin()`
-  ([`src/board/DisplayPowerFix.hpp`](../src/board/DisplayPowerFix.hpp)), reported as
-  [m5stack/M5GFX#466](https://github.com/m5stack/M5GFX/issues/466), tracked in #16.
 - **BAT pin on the expansion bus:** on revision **v1.0** the pin labelled `BAT` is actually
   **5 V IN** → never connect a battery or a PPK2 acting as a battery there. Only **v1.0.1** marks the
   real battery pin as `*BAT`. **Check your revision!**
@@ -57,9 +51,11 @@ See [`platformio.ini`](../platformio.ini). Key decisions:
   the official factory demo. The official `espressif32` platform only ships Arduino core 2.x, while
   the M5Stack tutorials require core 3.3.7+.
 - **Board `esp32s3box`**, because it has the same configuration (16 MB flash + 8 MB octal PSRAM).
-- **M5Unified / M5GFX ≥ 0.3.1** support the StopWatch natively (`board_M5StopWatch`: IO expander,
+- **M5Unified / M5GFX ≥ 0.3.2** support the StopWatch natively (`board_M5StopWatch`: IO expander,
   PMIC, display power, speaker enable, vibration, buttons, RTC). M5PM1/M5IOE1 are only added as
   separate libraries once we need features M5Unified does not cover (e.g. deep sleep details).
+  Do not go below 0.3.2: with M5GFX 0.3.1 the display stays black after a cold boot
+  ([m5stack/M5GFX#466](https://github.com/m5stack/M5GFX/issues/466)).
 - The USB flags route `Serial` through the S3's native USB port.
 - **`native` environment** for unit tests on the PC: only `*Engine.cpp` files are built, they must
   not include any Arduino/M5 headers.

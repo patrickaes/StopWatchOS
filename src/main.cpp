@@ -6,7 +6,6 @@
 #include <M5Unified.h>
 
 #include "apps/breath/BreathApp.hpp"
-#include "board/DisplayPowerFix.hpp"
 #include "core/AppManager.hpp"
 #include "services/HapticsService.hpp"
 #include "services/PowerService.hpp"
@@ -67,10 +66,6 @@ static void pollInput(uint32_t now)
 
 void setup()
 {
-    // Cold boot: without this, M5GFX misses the IO expander and the display stays black
-    // (see board/DisplayPowerFix.hpp). StopWatch only – must run before M5.begin().
-    board::waitForIoExpander();
-
     auto cfg = M5.config();
     M5.begin(cfg);  // initialises PMIC, IO expander, display, touch and more
 

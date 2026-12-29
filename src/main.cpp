@@ -79,11 +79,13 @@ void setup()
 
     power.begin();
     apps.add(&breathApp);
-    apps.start(0);
 
-    M5.Power.setVibration(150);  // set vibration strength (0..255)
-    delay(300);  // wait for the motor to spin up (otherwise the first pulse may be weak)
-    M5.Power.setVibration(0);  // stop vibration
+    haptics.setEnabled(true);
+    haptics.pulse(millis(), 100, 200);  // short pulse to indicate startup
+
+    // start the first app (BreathApp) immediately; later we may add a launcher app to choose
+    // between apps.
+    apps.start(0);
 }
 
 void loop()

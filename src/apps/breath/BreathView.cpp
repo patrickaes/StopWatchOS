@@ -1,7 +1,8 @@
 #include "apps/breath/BreathView.hpp"
 
-// Your turn! (issue #6) Goal: a ring that grows while breathing in and shrinks while
-// breathing out. The sprite plumbing (begin/end) is done; ringRadius() and render() are yours.
+#include <algorithm>
+
+// Ring that grows while breathing in and shrinks while breathing out.
 
 // The display is 466×466, but only the circle is visible → keep content towards the centre.
 constexpr int cCx = 233;
@@ -21,28 +22,25 @@ static const char* phaseLabel(Phase p)
 {
     switch (p)
     {
-        case Phase::In: return "Breathe\n in";
+        case Phase::In: return "In";
         case Phase::Hold: return "Hold";
-        case Phase::Out: return "Breathe\n out";
+        case Phase::Out: return "Out";
         case Phase::Hold2: return "Hold";
     }
     return "";
 }
 
 // Maps the engine state to the ring's outer radius (cRMin..cRMax).
-static int ringRadius(Phase phase, float progress)
+static float ringRadius(Phase phase, float progress)
 {
-    int currentRadius = cRMin;
+    float currentRadius = cRMin;
+    float easedProgress = 0.5f - 0.5f * cosf(static_cast<float>(M_PI) * progress);  // ease in/out
 
     switch (phase)
     {
-        case Phase::In:
-            currentRadius = cRMin + static_cast<int>(lroundf((cRMax - cRMin) * progress));
-            break;
+        case Phase::In: currentRadius = cRMin + (cRMax - cRMin) * easedProgress; break;
         case Phase::Hold: currentRadius = cRMax; break;
-        case Phase::Out:
-            currentRadius = cRMax - static_cast<int>(lroundf((cRMax - cRMin) * progress));
-            break;
+        case Phase::Out: currentRadius = cRMax - (cRMax - cRMin) * easedProgress; break;
         case Phase::Hold2: currentRadius = cRMin; break;
     }
 
@@ -53,7 +51,10 @@ void BreathView::begin()
 {
     M5.Display.fillScreen(TFT_BLACK);  // AMOLED: black = pixel off = no current
 
-    // ~255 KB do not fit comfortably into internal RAM → put the sprite into PSRAM.
+    mStartScreenDrawn = false;  // the start screen only needs to be drawn once
+
+    mCanvas.setColorDepth(lgfx::color_depth_t::palette_8bit);
+    // ~130 KB do not fit comfortably into internal RAM → put the sprite into PSRAM.
     mCanvas.setPsram(true);
     if (mCanvas.createSprite(cSpriteSize, cSpriteSize) == nullptr)
     {
@@ -64,8 +65,16 @@ void BreathView::begin()
     mCanvas.setFont(&fonts::FreeSansBold18pt7b);
     mCanvas.setTextColor(TFT_WHITE);  // no background colour: the canvas is cleared every frame
 
+    mCanvas.fillSprite(0);
+    for (int r = cRMax; r > 0; --r)
+    {
+        mCanvas.fillCircle(cSpriteCenter, cSpriteCenter, r, r);  // write number r into the pixels
+    }
+
     mLastPhase = Phase::Hold2;
-    mLastRadius = -1;  // forces the first frame
+    mLastRadius = -1.0f;  // forces the first frame
+
+    mColors[255] = lgfx::swap565_t(255, 255, 255);
 }
 
 void BreathView::end()
@@ -73,42 +82,139 @@ void BreathView::end()
     mCanvas.deleteSprite();  // give the PSRAM back to other apps
 }
 
-void BreathView::render(const BreathEngine& engine)
+constexpr int cLabelRadius = 65;  // always black, the ring never gets this small
+
+static void drawLabel(M5Canvas& canvas, const char* text)
 {
-    // TODO(#6):
-    //   1. r = ringRadius(engine.phase(), engine.progress())
-    //   2. dirty check: return early if neither r nor the phase changed
-    //      (compare with mLastRadius / mLastPhase, then remember the new values)
-    //   3. draw the whole frame into mCanvas – NOT into M5.Display:
-    //        mCanvas.fillSprite(TFT_BLACK);
-    //        ring:  mCanvas.fillArc(cSpriteCenter, cSpriteCenter, r - cRingWidth, r, 0, 360,
-    //        colour); label: mCanvas.drawString(phaseLabel(...), cSpriteCenter, cSpriteCenter);
-    //   4. send it to the display in one go (this is what prevents the flicker):
-    //        mCanvas.pushSprite(cCx - cSpriteCenter, cCy - cSpriteCenter);
-    //
-    //   Ideas once it works: a colour per phase, a dimmer ring while holding.
+    canvas.fillCircle(cSpriteCenter, cSpriteCenter, cLabelRadius, 0);  // erase only the old text
+    canvas.drawString(text, cSpriteCenter, cSpriteCenter);
+}
+
+static Rgb scaled(Rgb c, float scale)
+{
+    return Rgb{static_cast<uint8_t>(lroundf(c.r * scale)),
+               static_cast<uint8_t>(lroundf(c.g * scale)),
+               static_cast<uint8_t>(lroundf(c.b * scale))};
+}
+
+static Rgb brightest(Rgb a, Rgb b)
+{
+    return Rgb{std::max(a.r, b.r), std::max(a.g, b.g), std::max(a.b, b.b)};
+}
+
+void BreathView::render(const BreathEngine& engine, uint32_t nowMs)
+{
     if (engine.running() == true)
     {
-        const int newRadius = ringRadius(engine.phase(), engine.progress());
+        const float newRadius = ringRadius(engine.phase(), engine.progress());
         const Phase newPhase = engine.phase();
-        if ((newRadius != mLastRadius) || (newPhase != mLastPhase))
-        {
-            mLastRadius = newRadius;
-            mLastPhase = newPhase;
 
-            mCanvas.fillSprite(TFT_BLACK);
-            mCanvas.fillArc(cSpriteCenter, cSpriteCenter, newRadius - cRingWidth, newRadius, 0, 360,
-                            TFT_WHITE);
-            mCanvas.drawString(phaseLabel(engine.phase()), cSpriteCenter, cSpriteCenter);
-            mCanvas.pushSprite(cCx - cSpriteCenter, cCy - cSpriteCenter);
+        const int r = static_cast<int>(lroundf(newRadius));
+
+        if (mLastRadius < 0)
+        {
+            mLastRadius = r;
         }
+
+        if (r > mLastRadius)
+        {
+            for (int i = r; i > mLastRadius;
+                 --i)  // stamp all radii between the previous and the current position
+            {
+                mLastVisitMs[i] = nowMs;  // mark the ring's current position
+            }
+        }
+        else
+        {
+            for (int i = mLastRadius; i >= r;
+                 --i)  // stamp all radii between the previous and the current position
+            {
+                mLastVisitMs[i] = nowMs;  // mark the ring's current position
+            }
+        }
+
+        mLastRadius = newRadius;
+        mLastPhase = newPhase;
+        Rgb ringColor;
+        if (newPhase == Phase::In || newPhase == Phase::Hold)
+        {
+            ringColor = mTheme.ringIn;
+        }
+        else
+        {
+            ringColor = mTheme.ringOut;
+        }
+
+        for (int i = 1; i <= cRMax; ++i)
+        {
+            Rgb c = {0, 0, 0};  // black
+
+            if (mLastVisitMs[i] != 0)
+            {
+                uint32_t timeSinceLastVisit = nowMs - mLastVisitMs[i];
+
+                if (timeSinceLastVisit < mTheme.trailMs)
+                {
+                    float fade = 1.0f - static_cast<float>(timeSinceLastVisit) / mTheme.trailMs;
+                    fade = fade * fade;  // soft quadratic fade
+                    c = scaled(mTheme.trail, fade);
+                }
+            }
+
+            if (i == cRMin || i == cRMax)
+            {
+                c = brightest(c, scaled(ringColor, 0.28f));  // end positions
+            }
+            if (i > r - cRingWidth && i <= r)
+            {
+                c = ringColor;  // ring
+            }
+
+            mColors[i] = lgfx::swap565_t(c.r, c.g, c.b);
+        }
+
+        drawLabel(mCanvas, phaseLabel(newPhase));
+        pushFrame();
+
+        mStartScreenDrawn = false;  // forces a redraw of the start screen after stopping
     }
     else
     {
         // show buttons: A = Start, B = settings
-        mCanvas.fillSprite(TFT_BLACK);
-        mCanvas.drawString("Start", cSpriteCenter, cSpriteCenter);
+        if (mStartScreenDrawn == false)
+        {
+            for (int i = 1; i <= cRMax; ++i)
+            {
+                mColors[i] = lgfx::swap565_t(0, 0, 0);  // hide the ring
+                mLastVisitMs[i] = 0;                    // mark all radii as "never visited"
+            }
 
-        mCanvas.pushSprite(cCx - cSpriteCenter, cCy - cSpriteCenter);
+            drawLabel(mCanvas, "Start");
+            pushFrame();
+
+            mLastRadius = -1.0f;  // forces a redraw on the next start
+            mStartScreenDrawn = true;
+        }
     }
+}
+
+void BreathView::pushFrame()
+{
+    static lgfx::swap565_t line[cSpriteSize];  // one finished row of pixels
+    const uint8_t* map = static_cast<const uint8_t*>(mCanvas.getBuffer());
+    if (map == nullptr)
+    {
+        return;  // createSprite failed
+    }
+
+    M5.Display.startWrite();
+    for (int y = 0; y < cSpriteSize; ++y)
+    {
+        for (int x = 0; x < cSpriteSize; ++x)
+        {
+            line[x] = mColors[map[y * cSpriteSize + x]];
+        }
+        M5.Display.pushImage(cCx - cSpriteCenter, cCy - cSpriteCenter + y, cSpriteSize, 1, line);
+    }
+    M5.Display.endWrite();  // sends everything in one go
 }

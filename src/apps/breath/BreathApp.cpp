@@ -12,6 +12,7 @@ ResourceRequest BreathApp::resources() const
 
 void BreathApp::onEnter()
 {
+    mView.setTheme(cThemeAurora);  // TODO(#7): make the theme switchable via button (settings)
     mView.begin();
 }
 
@@ -25,7 +26,7 @@ void BreathApp::onLoop(uint32_t nowMs)
         // TODO(#8): optional short tone via M5.Speaker (wrapped in an AudioService)
     }
 
-    mView.render(mEngine);
+    mView.render(mEngine, nowMs);
 }
 
 void BreathApp::onEvent(const Event& e)
